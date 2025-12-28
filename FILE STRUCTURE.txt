@@ -1,0 +1,11 @@
+FILE STRUCTURE:
+leviathan-ai/
+├── main.js
+├── index.html
+├── app.js
+├── package-lock.json
+├── package.json
+├── preload.js
+└── src/
+    ├── main.jsx
+    └── App.jsx

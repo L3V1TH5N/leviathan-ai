@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leviathan AI - Debug Mode</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: white;
+      height: 100vh;
+      overflow: hidden;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+    }
+    
+    .logo h1 {
+      font-size: 2.5rem;
+      background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .status {
+      display: flex;
+      gap: 15px;
+    }
+    
+    .stat-card {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 15px 20px;
+      border-radius: 10px;
+      text-align: center;
+      min-width: 100px;
+    }
+    
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #a855f7;
+    }
+    
+    .stat-value.active {
+      color: #10b981;
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    
+    /* LIVE TRANSCRIPT BOX */
+    .live-transcript {
+      background: rgba(16, 185, 129, 0.1);
+      border: 2px solid #10b981;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .live-transcript h3 {
+      color: #10b981;
+      font-size: 1rem;
+      margin-bottom: 5px;
+    }
+    
+    .transcript-text {
+      font-size: 1.5rem;
+      color: white;
+      font-weight: bold;
+      min-height: 50px;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+    }
+    
+    .transcript-interim {
+      color: #9ca3af;
+      font-style: italic;
+    }
+    
+    .transcript-final {
+      color: #10b981;
+    }
+    
+    .confidence-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    .confidence-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #a855f7);
+      width: 0%;
+      transition: width 0.3s;
+    }
+    
+    .conversation {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 15px;
+      padding: 20px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .message {
+      margin-bottom: 15px;
+      display: flex;
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .message.user { justify-content: flex-end; }
+    
+    .message-content {
+      max-width: 70%;
+      padding: 15px;
+      border-radius: 10px;
+    }
+    
+    .message.user .message-content {
+      background: rgba(168, 85, 247, 0.3);
+      border: 1px solid rgba(168, 85, 247, 0.5);
+    }
+    
+    .message.assistant .message-content {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .input-area {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+    
+    .mic-button {
+      width: 60px;
+      height: 60px;
+      border-radius: 15px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      transition: all 0.3s;
+    }
+    
+    .mic-button.inactive {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .mic-button.active {
+      background: #10b981;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+      animation: mic-pulse 1s infinite;
+    }
+    
+    @keyframes mic-pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    
+    input {
+      flex: 1;
+      padding: 18px 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      color: white;
+      font-size: 1rem;
+      outline: none;
+    }
+    
+    button.send {
+      padding: 18px 35px;
+      background: #a855f7;
+      border: none;
+      border-radius: 15px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    button.send:hover {
+      background: #9333ea;
+    }
+    
+    .debug-info {
+      margin-top: 15px;
+      padding: 15px 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+    
+    .loading {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #a855f7;
+      border-radius: 50%;
+      animation: bounce 1.4s infinite ease-in-out;
+      margin: 0 2px;
+    }
+    
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">
+        <h1>🤖 LEVIATHAN AI</h1>
+        <p style="font-size: 0.85rem; color: #9ca3af;">Debug Mode - See What I Hear</p>
+      </div>
+      <div class="status">
+        <div class="stat-card">
+          <div style="font-size: 0.75rem; color: #9ca3af;">Status</div>
+          <div class="stat-value" id="voiceStatus">Ready</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size: 0.75rem; color: #9ca3af;">Commands</div>
+          <div class="stat-value" id="commands">0</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size: 0.75rem; color: #9ca3af;">Tasks</div>
+          <div class="stat-value" id="tasks">0</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- LIVE TRANSCRIPT -->
+    <div class="live-transcript">
+      <h3>🎤 LIVE TRANSCRIPT (What I'm hearing):</h3>
+      <div class="transcript-text" id="transcriptText">
+        Click the microphone to start...
+      </div>
+      <div class="confidence-bar">
+        <div class="confidence-fill" id="confidenceBar"></div>
+      </div>
+      <div style="font-size: 0.85rem; color: #9ca3af;">
+        <span id="recognitionState">Inactive</span> • 
+        Interim: <span id="interimCount">0</span> • 
+        Final: <span id="finalCount">0</span>
+      </div>
+    </div>
+    
+    <div class="conversation" id="conversation">
+      <div style="text-align: center; padding: 40px; color: #6b7280;">
+        <p style="font-size: 1.2rem; margin-bottom: 10px;">👋 Ready to assist!</p>
+        <p>Click microphone and speak. Watch the transcript box above to see what I hear.</p>
+      </div>
+    </div>
+    
+    <div class="input-area">
+      <button class="mic-button inactive" id="micButton" title="Start Voice Recognition">
+        🎤
+      </button>
+      <input 
+        type="text" 
+        id="userInput" 
+        placeholder="Type or speak your command..." 
+        autocomplete="off"
+      />
+      <button class="send" id="sendButton">Send</button>
+    </div>
+    
+    <div class="debug-info">
+      💡 <strong>Tips:</strong> Speak clearly • Make sure microphone is working in Windows • 
+      Look at transcript box to see if I'm hearing you • 
+      Try: "open Chrome", "what time is it", "search cats"
+    </div>
+  </div>
+
+  <script>
+    let isListening = false;
+    let recognition = null;
+    let stats = { commands: 0, tasks: 0 };
+    let interimCount = 0;
+    let finalCount = 0;
+
+    async function init() {
+      await loadStats();
+      setupEventListeners();
+      setupVoiceRecognition();
+      
+      // Check microphone permission
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop());
+        console.log('✅ Microphone access granted');
+      } catch (error) {
+        addMessage('assistant', '⚠️ Microphone access denied. Please allow microphone in browser settings.');
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const result = await window.electronAPI.storage.get('leviathan-stats');
+        if (result.success && result.value) {
+          stats = JSON.parse(result.value);
+          updateStatsDisplay();
+        }
+      } catch (error) {
+        console.log('Starting fresh');
+      }
+    }
+
+    async function saveStats() {
+      await window.electronAPI.storage.set('leviathan-stats', JSON.stringify(stats));
+    }
+
+    function updateStatsDisplay() {
+      document.getElementById('commands').textContent = stats.commands;
+      document.getElementById('tasks').textContent = stats.tasks;
+    }
+
+    function setupEventListeners() {
+      document.getElementById('sendButton').addEventListener('click', handleSend);
+      document.getElementById('userInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleSend();
+      });
+      document.getElementById('micButton').addEventListener('click', toggleVoiceRecognition);
+    }
+
+    function setupVoiceRecognition() {
+      if (!('webkitSpeechRecognition' in window)) {
+        addMessage('assistant', '❌ Voice recognition not available. Please use Chrome or Edge browser.');
+        return;
+      }
+
+      recognition = new webkitSpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        console.log('🎤 Recognition started');
+        document.getElementById('recognitionState').textContent = 'Active - Listening';
+        document.getElementById('recognitionState').style.color = '#10b981';
+        updateTranscript('Listening... speak now!', false);
+      };
+
+      recognition.onresult = (event) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+        
+        // Process all results
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          const confidence = event.results[i][0].confidence;
+          
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+            finalCount++;
+            document.getElementById('finalCount').textContent = finalCount;
+            console.log('✅ FINAL:', transcript, 'Confidence:', confidence);
+            
+            // Update confidence bar
+            document.getElementById('confidenceBar').style.width = (confidence * 100) + '%';
+            
+            // Show final transcript
+            updateTranscript(transcript, true);
+            
+            // Auto-execute command
+            document.getElementById('userInput').value = transcript;
+            setTimeout(() => handleSend(), 500);
+            
+          } else {
+            interimTranscript += transcript;
+            interimCount++;
+            document.getElementById('interimCount').textContent = interimCount;
+            console.log('⏳ Interim:', transcript);
+            
+            // Show interim transcript
+            updateTranscript(interimTranscript, false);
+          }
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.error('❌ Recognition error:', event.error);
+        document.getElementById('recognitionState').textContent = 'Error: ' + event.error;
+        document.getElementById('recognitionState').style.color = '#ef4444';
+        
+        // Don't show network errors to user
+        if (event.error !== 'network' && event.error !== 'no-speech') {
+          updateTranscript('Error: ' + event.error + ' - Please try again', false);
+        }
+        
+        // Keep listening despite errors
+        if (event.error === 'no-speech') {
+          updateTranscript('No speech detected. Keep talking...', false);
+        }
+      };
+
+      recognition.onend = () => {
+        console.log('🔄 Recognition ended');
+        document.getElementById('recognitionState').textContent = 'Restarting...';
+        
+        if (isListening) {
+          setTimeout(() => {
+            try {
+              recognition.start();
+              console.log('🔄 Recognition restarted');
+            } catch (e) {
+              console.error('Restart failed:', e);
+            }
+          }, 100);
+        } else {
+          document.getElementById('recognitionState').textContent = 'Stopped';
+          document.getElementById('recognitionState').style.color = '#9ca3af';
+        }
+      };
+    }
+
+    function updateTranscript(text, isFinal) {
+      const transcriptEl = document.getElementById('transcriptText');
+      transcriptEl.textContent = text;
+      transcriptEl.className = isFinal ? 'transcript-text transcript-final' : 'transcript-text transcript-interim';
+    }
+
+    async function toggleVoiceRecognition() {
+      if (!recognition) {
+        alert('Voice recognition not available. Please use Chrome or Edge browser.');
+        return;
+      }
+
+      if (isListening) {
+        // Stop
+        recognition.stop();
+        isListening = false;
+        document.getElementById('voiceStatus').textContent = 'Ready';
+        document.getElementById('voiceStatus').classList.remove('active');
+        document.getElementById('micButton').className = 'mic-button inactive';
+        updateTranscript('Stopped. Click microphone to start again.', false);
+        document.getElementById('confidenceBar').style.width = '0%';
+        await speak("Voice recognition stopped");
+      } else {
+        // Start
+        try {
+          interimCount = 0;
+          finalCount = 0;
+          document.getElementById('interimCount').textContent = '0';
+          document.getElementById('finalCount').textContent = '0';
+          
+          recognition.start();
+          isListening = true;
+          document.getElementById('voiceStatus').textContent = 'Listening';
+          document.getElementById('voiceStatus').classList.add('active');
+          document.getElementById('micButton').className = 'mic-button active';
+          await speak("I'm listening. Speak your command.");
+          addMessage('assistant', '🎤 Listening... Speak now! Watch the transcript box above.');
+        } catch (error) {
+          console.error('Start error:', error);
+          addMessage('assistant', '⚠️ Could not start. Error: ' + error.message);
+        }
+      }
+    }
+
+    async function handleSend() {
+      const input = document.getElementById('userInput');
+      const message = input.value.trim();
+      
+      if (!message) return;
+
+      addMessage('user', message);
+      input.value = '';
+
+      const processingId = addMessage('assistant', '<span class="loading"></span><span class="loading"></span><span class="loading"></span>');
+
+      stats.commands++;
+      updateStatsDisplay();
+      await saveStats();
+
+      const response = await processCommand(message);
+      
+      removeMessage(processingId);
+      addMessage('assistant', response);
+      
+      await speak(response.replace(/[✅❌🔍🌐📝⚠️💡🕐📅🔊💤🔄⏻🖥️📁🎤👋]/g, ''));
+    }
+
+    async function processCommand(message) {
+      const lower = message.toLowerCase();
+
+      try {
+        // Open and search
+        if (lower.includes('open') && lower.includes('search')) {
+          const appMatch = lower.match(/open\s+(\w+)/);
+          const searchMatch = lower.match(/search\s+(.+)/);
+          
+          if (appMatch && searchMatch) {
+            const app = appMatch[1];
+            const query = searchMatch[1].trim();
+            
+            await window.electronAPI.openApp(app);
+            await delay(1500);
+            await window.electronAPI.openUrl(`https://www.google.com/search?q=${encodeURIComponent(query)}`, app);
+            stats.tasks += 2;
+            return `✅ Opened ${app} and searching for: ${query}`;
+          }
+        }
+        
+        // Open app
+        if (lower.match(/^(?:open|launch|start)/)) {
+          const match = lower.match(/(?:open|launch|start)\s+(.+)/);
+          if (match) {
+            const app = match[1].trim();
+            const result = await window.electronAPI.openApp(app);
+            if (result.success) {
+              stats.tasks++;
+              return `✅ Opened ${app}`;
+            }
+            return `❌ Could not open ${app}. Make sure it's installed.`;
+          }
+        }
+        
+        // Close
+        if (lower.match(/^(?:close|quit|exit)/)) {
+          const match = lower.match(/(?:close|quit|exit)\s+(.+)/);
+          if (match) {
+            const app = match[1].trim();
+            const result = await window.electronAPI.closeApp(app);
+            if (result.success) stats.tasks++;
+            return result.success ? `✅ Closed ${app}` : `❌ Could not close ${app}`;
+          }
+        }
+        
+        // Search
+        if (lower.match(/^(?:search|google|find)/)) {
+          const match = lower.match(/(?:search|google|find)\s+(?:for\s+)?(.+)/);
+          if (match) {
+            const query = match[1].trim();
+            await window.electronAPI.openUrl(`https://www.google.com/search?q=${encodeURIComponent(query)}`, 'chrome');
+            stats.tasks++;
+            return `🔍 Searching for: ${query}`;
+          }
+        }
+        
+        // Volume
+        if (lower.includes('volume')) {
+          if (lower.includes('mute')) {
+            await window.electronAPI.mute();
+            stats.tasks++;
+            return '🔇 Muted';
+          }
+          const match = lower.match(/volume\s+(?:to\s+)?(\d+)/);
+          if (match) {
+            const level = parseInt(match[1]);
+            await window.electronAPI.setVolume(level);
+            stats.tasks++;
+            return `🔊 Volume set to ${level}%`;
+          }
+        }
+        
+        // Time
+        if (lower.includes('time')) {
+          return `🕐 ${new Date().toLocaleTimeString()}`;
+        }
+        
+        // Date
+        if (lower.includes('date')) {
+          return `📅 ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`;
+        }
+        
+        // Help
+        if (lower.includes('help')) {
+          return `💡 Try these:\n"open Chrome"\n"search cats"\n"what time is it"\n"set volume to 50"`;
+        }
+        
+        return `I heard: "${message}"\n\nTry: "open Chrome", "search cats", or "what time is it"`;
+
+      } catch (error) {
+        console.error('Error:', error);
+        return `❌ Error: ${error.message}`;
+      } finally {
+        updateStatsDisplay();
+        await saveStats();
+      }
+    }
+
+    async function speak(text) {
+      try {
+        const cleanText = text.replace(/[✅❌🔍🌐📝⚠️💡🕐📅🔊💤🔄⏻🖥️📁🎤👋\*]/g, '').replace(/\n/g, '. ').trim();
+        if (cleanText.length > 0) {
+          await window.electronAPI.speak(cleanText, { rate: 1, volume: 70 });
+        }
+      } catch (error) {
+        console.error('TTS error:', error);
+      }
+    }
+
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function addMessage(role, content) {
+      const conversation = document.getElementById('conversation');
+      const emptyState = conversation.querySelector('div[style*="text-align: center"]');
+      if (emptyState) emptyState.remove();
+
+      const messageId = 'msg-' + Date.now();
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${role}`;
+      messageDiv.id = messageId;
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      contentDiv.innerHTML = content.replace(/\n/g, '<br>');
+      
+      messageDiv.appendChild(contentDiv);
+      conversation.appendChild(messageDiv);
+      conversation.scrollTop = conversation.scrollHeight;
+      
+      return messageId;
+    }
+
+    function removeMessage(messageId) {
+      const message = document.getElementById(messageId);
+      if (message) message.remove();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
